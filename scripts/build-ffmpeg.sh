@@ -39,9 +39,13 @@ mkdir -p bin licenses
 ) > lame-build.log 2>&1 || { tail -80 lame-build.log; exit 1; }
 
 platform=()
+ext=
 case "$OSTYPE" in
   darwin*) platform+=(--enable-securetransport) ;;
-  msys*) platform+=(--target-os=mingw32 --enable-schannel --extra-ldflags=-static) ;;
+  msys*)
+    platform+=(--target-os=mingw32 --enable-schannel --extra-ldflags=-static)
+    ext=.exe
+    ;;
 esac
 
 (
@@ -49,11 +53,9 @@ esac
   ./configure --cc="${CC:-gcc}" --disable-autodetect --enable-static --disable-shared --disable-debug \
     --disable-doc --disable-ffplay --disable-x86asm --enable-libmp3lame \
     --extra-cflags="-I$work/lame/include" --extra-ldflags="-L$work/lame/lib" "${platform[@]}"
-  make -j "$jobs" ffmpeg ffprobe
+  make -j "$jobs" "ffmpeg$ext" "ffprobe$ext"
 ) > ffmpeg-build.log 2>&1 || { tail -80 ffmpeg-build.log; exit 1; }
 
-ext=
-[[ $OSTYPE != msys* ]] || ext=.exe
 cp "ffmpeg-9.1/ffmpeg$ext" "ffmpeg-9.1/ffprobe$ext" bin/
 cp ffmpeg-9.1/COPYING.LGPLv2.1 licenses/FFmpeg.txt
 cp lame-3.100/COPYING licenses/LAME.txt
