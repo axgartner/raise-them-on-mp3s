@@ -26,10 +26,10 @@ class ArtistDetectionTests(unittest.TestCase):
     def setUpClass(cls):
         cls.lookup = load_bands(BANDS)
 
-    def test_exactly_one_thousand_names(self):
+    def test_catalog_has_two_thousand_unique_names(self):
         names = BANDS.read_text(encoding="utf-8").splitlines()
-        self.assertEqual(len(names), 1000)
-        self.assertEqual(len({normalize(n) for n in names}), 1000)
+        self.assertEqual(len(names), 2000)
+        self.assertEqual(len({normalize(n) for n in names}), len(names))
 
     def test_artist_first(self):
         self.assertEqual(artist_from_title("The Beatles - Hey Jude (Official Video)", self.lookup)[:2],
@@ -58,11 +58,11 @@ class ArtistDetectionTests(unittest.TestCase):
     def test_solo_artist_matched_by_channel(self):
         self.assertEqual(
             artist_from_title("Rick Astley - Never Gonna Give You Up (Official Video) (4K Remaster)",
-                              self.lookup, channel="Rick Astley"),
+                              {}, channel="RickAstleyVEVO"),
             ("Rick Astley", "Never Gonna Give You Up", "title+channel"))
         self.assertEqual(
-            artist_from_title("a-ha - Take On Me (Official Video) [4K]", self.lookup, channel="a-ha")[:2],
-            ("a-ha", "Take On Me"))
+            artist_from_title("a-ha - Take On Me (Official Video) [4K]", {}, channel="a-ha"),
+            ("a-ha", "Take On Me", "title+channel"))
 
     def test_channel_key_strips_suffixes(self):
         self.assertEqual(channel_key("RickAstleyVEVO"), "rickastley")
@@ -71,7 +71,7 @@ class ArtistDetectionTests(unittest.TestCase):
 
     def test_first_segment_fallback_for_unknown_artist(self):
         self.assertEqual(
-            artist_from_title("Dolly Parton - Jolene (Audio)", self.lookup, channel="Some Fan Channel"),
+            artist_from_title("Dolly Parton - Jolene (Audio)", {}, channel="Some Fan Channel"),
             ("Dolly Parton", "Jolene", "title:first-segment"))
 
     def test_colon_title_is_not_guessed(self):
@@ -79,7 +79,7 @@ class ArtistDetectionTests(unittest.TestCase):
 
     def test_youtube_music_metadata(self):
         self.assertEqual(
-            artist_from_title("Jolene", self.lookup, source_artist="Dolly Parton", source_track="Jolene"),
+            artist_from_title("Jolene", {}, source_artist="Dolly Parton", source_track="Jolene"),
             ("Dolly Parton", "Jolene", "youtube:music-metadata"))
 
     def test_path_sanitization(self):
