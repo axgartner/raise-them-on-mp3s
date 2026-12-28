@@ -140,7 +140,7 @@ def smoke_test(target, archive, check):
         with zipfile.ZipFile(archive) as source:
             source.extractall(check)
         executable = check / "MusicGrab.exe"
-        env["PATH"] = str(Path(env["SystemRoot"]) / "System32")
+        env["PATH"] = str(Path(env["SYSTEMROOT"]) / "System32")
     smoke = subprocess.run([executable, "--self-test"], cwd=check, env=env, capture_output=True, timeout=120)
     if smoke.returncode:
         sys.stderr.buffer.write(smoke.stderr)
