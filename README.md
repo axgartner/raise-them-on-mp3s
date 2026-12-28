@@ -54,6 +54,25 @@ I want my son to have the chance to encounter music from different eras, genres,
 
 This isn't a claim that every family needs to ditch streaming. It's one small experiment in giving a child a music experience with fewer distractions and more ownership. The listener is in charge.
 
+## MusicGrab desktop
+
+The Rust app turns one local audio file or authorized YouTube video into an MP3. Check the artist and title, pick a picture if you like, and save it to a folder. Existing files are never overwritten.
+
+Open **Releases** on this repository's GitHub page and download the ZIP for Apple Silicon, Intel Mac, or Windows x64. Unzip it and open `MusicGrab.app` or `MusicGrab.exe`. FFmpeg, ffprobe, yt-dlp, and Deno are included. Local conversion works offline. The macOS app is not notarized, and the Windows executable is unsigned, so the OS may show a first-launch warning.
+
+To run from source on macOS, with Rust 1.92 or newer installed:
+
+```bash
+brew install ffmpeg
+cargo run --locked
+```
+
+For YouTube links in a source build, also install `yt-dlp` and Deno (`brew install yt-dlp deno`). Run `cargo test --locked` to check conversion and tags with a silent test clip.
+
+To publish a release, push a `v` tag matching the version in `Cargo.toml`, for example `v0.1.0`. GitHub Actions tests each extracted ZIP with its bundled tools before uploading the downloads to the release.
+
+The Python CLI below is still available for shell scripts and Google Images cover search.
+
 ## Why there's a Python script in a parenting project
 
 Making the mixtapes turned out to be much more tedious than expected. I'd end up doing it at night after both children were asleep, and just doing a ton of manual Googling, typing, labeling.
@@ -244,6 +263,7 @@ If something goes wrong:
 ## What's in the repository
 
 ```text
+Cargo.toml, src/        Rust desktop app
 musicgrab.py            Python CLI that prepares one tagged MP3
 bands.txt               Curated 2,000-band lookup file, one name per line
 requirements.txt        Python dependencies
