@@ -1639,7 +1639,7 @@ dependencies = [
 
 [[package]]
 name = "musicgrab"
-version = "0.1.0-beta.3"
+version = "0.1.0-beta.4"
 dependencies = [
  "eframe",
  "regex",
