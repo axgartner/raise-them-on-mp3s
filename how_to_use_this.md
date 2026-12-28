@@ -28,7 +28,7 @@ YouTube URL
     v
 yt-dlp metadata probe ──> video title, channel name, YouTube artist/track fields
     |                                   |
-    |                       bands.txt (1,000 names) + channel matching
+    |                       bands.txt (2,000 names) + channel matching
     |                                   |
     |                          artist + song title guess
     |                       (or your --artist / --title)
@@ -108,7 +108,7 @@ A few deliberate choices:
 
 ### The band catalog (`bands.txt`)
 
-`bands.txt` holds exactly 1,000 names, one per line, UTF-8. It leans toward rock and groups with U.S. audiences since the 1960s, plus major soul, hip-hop, country, electronic, and pop groups. It is a **recognition dictionary**, not a ranking.
+`bands.txt` holds exactly 2,000 names, one per line, UTF-8. It leans toward rock and groups with U.S. audiences since the 1960s, plus major soul, hip-hop, country, electronic, and pop groups. It is a **recognition dictionary**, not a ranking.
 
 You can edit it freely:
 
@@ -229,7 +229,7 @@ python -m unittest discover -s tests -v
 
 It covers:
 
-- the catalog, with exactly 1,000 unique names
+- the catalog, with exactly 2,000 unique names
 - artist detection in both orders, punctuation, colon handling, short-name safety, channel matching, first-segment fallback, and YouTube metadata
 - title noise stripping
 - filename sanitizing, collision handling, and skipping videos that are already downloaded

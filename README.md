@@ -54,6 +54,25 @@ I want my son to have the chance to encounter music from different eras, genres,
 
 This isn't a claim that every family needs to ditch streaming. It's one small experiment in giving a child a music experience with fewer distractions and more ownership. The listener is in charge.
 
+## MusicGrab desktop
+
+The Rust app turns one local audio file or authorized YouTube video into an MP3. Check the artist and title, pick a picture if you like, and save it to a folder. Existing files are never overwritten.
+
+Open **Releases** on this repository's GitHub page and download the ZIP for Apple Silicon, Intel Mac, or Windows x64. Unzip it and open `MusicGrab.app` or `MusicGrab.exe`. FFmpeg, ffprobe, yt-dlp, and Deno are included. Local conversion works offline. The macOS app is not notarized, and the Windows executable is unsigned, so the OS may show a first-launch warning.
+
+To run from source on macOS, with Rust 1.92 or newer installed:
+
+```bash
+brew install ffmpeg
+cargo run --locked
+```
+
+For YouTube links in a source build, also install `yt-dlp` and Deno (`brew install yt-dlp deno`). Run `cargo test --locked` to check conversion and tags with a silent test clip.
+
+To publish a release, push a `v` tag matching the version in `Cargo.toml`, for example `v0.1.0`. GitHub Actions tests each extracted ZIP with its bundled tools before uploading the downloads to the release.
+
+The Python CLI below is still available for shell scripts and Google Images cover search.
+
 ## Why there's a Python script in a parenting project
 
 Making the mixtapes turned out to be much more tedious than expected. I'd end up doing it at night after both children were asleep, and just doing a ton of manual Googling, typing, labeling.
@@ -65,7 +84,7 @@ My workflow started with `yt-dlp` to retrieve an audio file from a YouTube video
 I didn't want to spend an evening fixing ID3 tags when I could spend it choosing the next few songs. So I wrote **MusicGrab**, a little CLI that automates those steps:
 
 1. Take a YouTube URL and an output folder.
-2. Read the video title and try to recognize the artist using `bands.txt`, a local catalog of 1,000 bands and groups, plus the uploading channel's name.
+2. Read the video title and try to recognize the artist using `bands.txt`, a local catalog of 2,000 bands and groups, plus the uploading channel's name.
 3. Extract the audio to MP3 using `yt-dlp` and `ffmpeg`.
 4. Write the artist and song title directly into the MP3's tags.
 5. *Optionally*, find a picture on Google Images through SerpApi or use a local picture, crop it to a square, and embed it as cover art.
@@ -208,9 +227,9 @@ Then rerun with `--image-index 2`, for example, if you prefer the third result. 
 - *Optional artwork:* SerpApi supplies Google Images candidates; the script prefers images with adequate resolution and a roughly square shape, then downloads one it can use. Pillow converts the chosen image (or your `--art-file`) to an **800 × 800 JPEG**, and Mutagen embeds it as a front-cover `APIC` frame.
 - Existing files are never overwritten. A video that's already in the folder is skipped; if a *different* video wants the same filename, MusicGrab adds the YouTube video ID.
 
-### About the 1,000 bands
+### About the 2,000 bands
 
-`bands.txt` is a **curated recognition dictionary**, biased toward rock and roll and groups with American audiences since the 1960s, plus notable artists from other genres. It contains exactly 1,000 unique band/group names. **It is not a Billboard-verified popularity ranking** or a complete list of musicians.
+`bands.txt` is a **curated recognition dictionary**, biased toward rock and roll and groups with American audiences since the 1960s, plus notable artists from other genres. It contains exactly 2,000 unique band/group names. **It is not a Billboard-verified popularity ranking** or a complete list of musicians.
 
 Edit it freely, one band per line. Solo artists, covers, collaborations, unofficial video titles, and ambiguous naming are all reasons the automatic guess might be wrong. Use `--artist` or `--title` to correct it. When a guess isn't backed by the catalog or the channel name, MusicGrab prints a note; when there's no usable signal at all, it uses `Unknown Artist` rather than guessing wildly.
 
@@ -244,8 +263,9 @@ If something goes wrong:
 ## What's in the repository
 
 ```text
+Cargo.toml, src/        Rust desktop app
 musicgrab.py            Python CLI that prepares one tagged MP3
-bands.txt               Curated 1,000-band lookup file, one name per line
+bands.txt               Curated 2,000-band lookup file, one name per line
 requirements.txt        Python dependencies
 how_to_use_this.md      Deeper explainer for each component and tradeoff
 README.md               The story, buying decision, and setup guide

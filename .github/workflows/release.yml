@@ -1,0 +1,120 @@
+name: Desktop release
+
+on:
+  pull_request:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: ${{ matrix.target }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-15
+            target: macos-arm64
+            binary: target/release/musicgrab
+          - runner: macos-15-intel
+            target: macos-x64
+            binary: target/release/musicgrab
+          - runner: windows-2025
+            target: windows-x64
+            binary: target/release/musicgrab.exe
+    env:
+      MACOSX_DEPLOYMENT_TARGET: '12.0'
+      TARGET: ${{ matrix.target }}
+      BINARY: ${{ matrix.binary }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+      - name: Check release version
+        id: version
+        shell: bash
+        run: |
+          rustup toolchain install 1.92.0 --profile minimal
+          rustup override set 1.92.0
+          version=$(cargo metadata --locked --no-deps --format-version 1 | python -c 'import json,sys; print(json.load(sys.stdin)["packages"][0]["version"])')
+          if [[ $GITHUB_REF == refs/tags/* && $GITHUB_REF_NAME != "v$version" ]]; then
+            printf 'Tag %s does not match Cargo version %s\n' "$GITHUB_REF_NAME" "$version" >&2
+            exit 1
+          fi
+          printf 'value=%s\n' "$version" >> "$GITHUB_OUTPUT"
+      - uses: msys2/setup-msys2@v2
+        if: runner.os == 'Windows'
+        with:
+          msystem: UCRT64
+          install: make diffutils curl xz mingw-w64-ucrt-x86_64-gcc
+      - name: Build Windows FFmpeg and ffprobe
+        if: runner.os == 'Windows'
+        shell: msys2 {0}
+        run: bash scripts/build-ffmpeg.sh _temp/release-inputs
+      - name: Build macOS FFmpeg and ffprobe
+        if: runner.os == 'macOS'
+        shell: bash
+        run: bash scripts/build-ffmpeg.sh _temp/release-inputs
+      - name: Download pinned yt-dlp and Deno
+        shell: bash
+        run: python scripts/release.py tools "$TARGET" _temp/release-inputs
+      - name: Build Windows executable with embedded tools
+        if: runner.os == 'Windows'
+        shell: pwsh
+        env:
+          RUSTFLAGS: -C target-feature=+crt-static
+        run: |
+          $env:MUSICGRAB_TOOLS = (Resolve-Path _temp/release-inputs/bin).Path
+          cargo build --locked --release --features bundled-windows
+      - name: Build macOS executable
+        if: runner.os == 'macOS'
+        shell: bash
+        run: cargo build --locked --release
+      - name: Package and test the extracted download
+        shell: bash
+        env:
+          VERSION: ${{ steps.version.outputs.value }}
+        run: python scripts/release.py package "$TARGET" _temp/release-inputs "$BINARY" _temp/dist "$VERSION"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: MusicGrab-${{ matrix.target }}
+          path: _temp/dist/*.zip
+          if-no-files-found: error
+          compression-level: 0
+
+  publish:
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: desktop-release-${{ github.ref }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: MusicGrab-*
+          path: dist
+          merge-multiple: true
+      - uses: softprops/action-gh-release@v3
+        with:
+          tag_name: ${{ github.ref_name }}
+          prerelease: ${{ contains(github.ref_name, '-') }}
+          make_latest: ${{ !contains(github.ref_name, '-') }}
+          generate_release_notes: true
+          fail_on_unmatched_files: true
+          overwrite_files: false
+          files: |
+            dist/MusicGrab-macos-arm64.zip
+            dist/MusicGrab-macos-x64.zip
+            dist/MusicGrab-windows-x64.zip
+            dist/MusicGrab-ThirdParty-source.zip
